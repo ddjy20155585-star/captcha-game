@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>无限验证挑战 (最终稳定版)</title>
+<title>无限验证挑战 (时光机·终极版)</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', arial, sans-serif; }
     body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
@@ -61,17 +61,40 @@
     }
     .start-btn:hover { background: #2c8e46; box-shadow: 0 2px 6px rgba(52,168,83,0.4); }
 
-    /* 隐藏的 1998 彩蛋层 */
-    #retro-easter-egg {
-        display: none;
-        position: fixed;
-        inset: 0;
-        z-index: 999999;
-        background: #fff;
-        overflow-y: auto;
-        /* 还原 90 年代最原始的字体风格 */
-        font-family: 'Times New Roman', Times, serif; 
+    /* 隐藏的彩蛋选择面板 */
+    #secret-menu {
+        display: none; position: fixed; inset: 0; z-index: 100000;
+        background: rgba(0,0,0,0.8); align-items: center; justify-content: center;
     }
+    .secret-box {
+        background: #fff; padding: 30px; border-radius: 12px; text-align: center;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.3); width: 350px;
+    }
+    .secret-box h3 { margin-bottom: 15px; color: #202124; }
+    .secret-box input {
+        width: 100%; padding: 10px; margin-bottom: 15px; font-size: 16px;
+        border: 1px solid #dadce0; border-radius: 6px; text-align: center; outline: none;
+    }
+    .secret-box button {
+        background: #1a73e8; color: white; border: none; padding: 10px 20px;
+        border-radius: 6px; font-size: 14px; cursor: pointer; width: 100%; margin-bottom: 10px;
+    }
+    .secret-box button.close-secret { background: #f1f3f4; color: #5f6368; }
+
+    /* 彩蛋层 */
+    #retro-easter-egg {
+        display: none; position: fixed; inset: 0; z-index: 999999;
+        background: #fff; overflow-y: auto;
+    }
+    
+    /* API 加载失败时显示的静态保底 UI 样式 */
+    .retro-static-page {
+        position: absolute; inset: 0; background: #fff; z-index: 10;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-family: Arial, sans-serif;
+    }
+    .retro-link { color: #0000ee; text-decoration: underline; cursor: pointer; }
+    .retro-link:hover { color: #ff0000; }
 </style>
 </head>
 <body>
@@ -82,7 +105,6 @@
 </div>
 
 <div id="recaptcha-mask">
-    <!-- 给标题加上点击事件，用来触发彩蛋 -->
     <div id="secret-title" style="font-size: 28px; font-weight: 500; color: #202124; cursor: default; user-select: none;">
         无限验证挑战
     </div>
@@ -103,54 +125,23 @@
     </div>
 </div>
 
-<!-- 1998 初代 Google 彩蛋内容 -->
-<div id="retro-easter-egg">
-    <div style="max-width: 800px; margin: 0 auto; text-align: center; padding-top: 50px;">
-        <!-- 复古 Logo -->
-        <div style="font-size: 72px; font-weight: bold; letter-spacing: -4px; margin-bottom: 20px;">
-            <span style="color: #3c79d9;">G</span><span style="color: #d13a3a;">o</span><span style="color: #f5b042;">o</span><span style="color: #3c79d9;">g</span><span style="color: #31a343;">l</span><span style="color: #d13a3a;">e</span><span style="color: #3c79d9;">!</span>
-            <span style="font-size: 20px; color: #666; font-weight: normal; letter-spacing: 0; vertical-align: middle;"> BETA</span>
-        </div>
-        
-        <!-- 搜索框 -->
-        <div style="background: #e8e8e8; padding: 15px; border: 1px solid #ccc;">
-            <div style="font-size: 18px; margin-bottom: 10px;">用谷歌搜索网络！</div>
-            <input type="text" style="width: 300px; padding: 3px; border: 2px inset #ccc; font-family: Arial, sans-serif;">
-            <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">谷歌搜索</button>
-            <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">我感觉自己很幸运</button>
-        </div>
-        
-        <!-- 链接栏 -->
-        <div style="display: flex; justify-content: space-between; background: #8cd6c4; padding: 10px 40px; font-size: 14px; margin-top: 5px;">
-            <div style="text-align: left;">
-                <div style="margin-bottom: 5px;">特殊搜索</div>
-                <a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">斯坦福搜索</a><br>
-                <a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">Linux搜索</a>
-            </div>
-            <div style="text-align: center;">
-                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">帮助！</a></div>
-                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">关于谷歌！</a></div>
-                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">公司信息</a></div>
-                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">谷歌！标志</a></div>
-            </div>
-            <div style="text-align: right;">
-                <div style="margin-bottom: 5px;">去谷歌吧！每月更新：</div>
-                <input type="text" placeholder="your e-mail" style="padding: 2px; border: 2px inset #ccc; width: 120px; font-family: Arial, sans-serif;">
-                <button style="padding: 2px 6px; border: 2px outset #ccc; cursor: pointer;">订阅</button>
-                <button style="padding: 2px 6px; border: 2px outset #ccc; cursor: pointer;">归档</button>
-            </div>
-        </div>
-        
-        <!-- 版权底部 -->
-        <div style="margin-top: 20px; font-size: 14px; color: #333;">
-            版权所有 ©1998 谷歌公司
-        </div>
-        
-        <!-- 彩蛋关闭按钮 -->
-        <div style="margin-top: 40px; margin-bottom: 40px;">
-            <button onclick="closeEasterEgg()" style="padding: 10px 20px; font-size: 16px; background: #fff; border: 1px solid #000; cursor: pointer;">返回 2026 年</button>
-        </div>
+<!-- 密码输入面板 -->
+<div id="secret-menu">
+    <div class="secret-box">
+        <h3>🕵️ 发现隐藏时光机</h3>
+        <p style="font-size: 13px; color: #5f6368; margin-bottom: 15px;">输入你在验证成功时看到的 4 位年份密码</p>
+        <input type="text" id="secretCodeInput" placeholder="例如: 1998" maxlength="4">
+        <button onclick="checkSecretCode()">确认穿越</button>
+        <button class="close-secret" onclick="closeSecretMenu()">关闭</button>
     </div>
+</div>
+
+<!-- 统一彩蛋容器 -->
+<div id="retro-easter-egg">
+    <!-- 真实快照 iframe -->
+    <iframe id="archive-iframe" style="width: 100%; height: 100%; border: none; display: none;" onload="handleIframeLoad()" onerror="handleIframeError()"></iframe>
+    <!-- 保底高仿 UI 容器 -->
+    <div id="fallback-ui" class="retro-static-page" style="display: none;"></div>
 </div>
 
 <script>
@@ -159,12 +150,12 @@
         google: "6LeA9DwuAAAAAJsSUzWoQGvnvgSszTX8Luz-Wi-q",
         hcaptcha: "6ff0f830-ec84-47cc-b64a-7c346e962430"
     };
+    const EASTER_YEARS = ["1998", "1999", "2006", "2020", "2025"];
     // ============================================
 
     let currentProvider = 'google'; 
     const STORAGE_COUNT = 'gm_infinite_success_count';
     const STORAGE_TIME = 'gm_infinite_best_time';
-
     let successCount = parseInt(localStorage.getItem(STORAGE_COUNT) || '0');
     let timerInterval = null;
     let startTime = 0;
@@ -179,6 +170,11 @@
     const verifyContainer = document.getElementById('verifyContainer');
     const providerSelect = document.getElementById('providerSelect');
     const applyBtn = document.getElementById('applyBtn');
+    
+    const easterEgg = document.getElementById('retro-easter-egg');
+    const archiveIframe = document.getElementById('archive-iframe');
+    const fallbackUi = document.getElementById('fallback-ui');
+    let currentLoadingYear = null;
 
     successCountEl.textContent = successCount;
     const bestTime = localStorage.getItem(STORAGE_TIME);
@@ -207,26 +203,13 @@
     // 动态加载脚本
     function loadScript(provider, callback) {
         if (scriptLoaded[provider]) { callback(); return; }
-        
-        let src = '';
-        if (provider === 'google') {
-            src = 'https://www.recaptcha.net/recaptcha/api.js?render=explicit&hl=zh-CN';
-        } else {
-            src = 'https://js.hcaptcha.com/1/api.js?render=explicit&hl=zh-CN';
-        }
-
+        let src = provider === 'google' 
+            ? 'https://www.recaptcha.net/recaptcha/api.js?render=explicit&hl=zh-CN'
+            : 'https://js.hcaptcha.com/1/api.js?render=explicit&hl=zh-CN';
         const s = document.createElement('script');
-        s.src = src;
-        s.async = true;
-        s.defer = true;
-        
-        s.onload = function() {
-            scriptLoaded[provider] = true;
-            callback();
-        };
-        s.onerror = function() {
-            alert((provider === 'google' ? 'Google' : 'hCaptcha') + ' 脚本加载失败，请检查网络。');
-        };
+        s.src = src; s.async = true; s.defer = true;
+        s.onload = function() { scriptLoaded[provider] = true; callback(); };
+        s.onerror = function() { alert('脚本加载失败，请检查网络。'); };
         document.head.appendChild(s);
     }
 
@@ -234,9 +217,7 @@
     function renderCaptcha() {
         captchaWrapper.innerHTML = ''; 
         captchaWrapper.style.display = 'block';
-
         const freshDiv = document.createElement('div');
-        freshDiv.id = 'fresh-captcha-box';
         captchaWrapper.appendChild(freshDiv);
 
         if (currentProvider === 'google') {
@@ -246,12 +227,9 @@
                     try {
                         grecaptcha.render(freshDiv, {
                             sitekey: KEYS.google,
-                            callback: onCaptchaPass,
-                            'expired-callback': () => console.log('reCAPTCHA 过期')
+                            callback: onCaptchaPass
                         });
-                    } catch (e) {
-                        console.error("Google 渲染报错:", e);
-                    }
+                    } catch (e) {}
                 }, 100);
             });
         } else {
@@ -261,12 +239,9 @@
                     try {
                         hcaptcha.render(freshDiv, {
                             sitekey: KEYS.hcaptcha,
-                            callback: onCaptchaPass,
-                            'expired-callback': () => console.log('hCaptcha 过期')
+                            callback: onCaptchaPass
                         });
-                    } catch (e) {
-                        console.error("hCaptcha 渲染报错:", e);
-                    }
+                    } catch (e) {}
                 }, 100);
             });
         }
@@ -292,7 +267,6 @@
     // 验证成功回调
     window.onCaptchaPass = function(token) {
         const thisTime = stopTimer();
-        
         successCount++;
         successCountEl.textContent = successCount;
         localStorage.setItem(STORAGE_COUNT, successCount);
@@ -306,6 +280,8 @@
         captchaWrapper.style.display = 'none';
         timerText.classList.remove('active');
         
+        const randomYear = EASTER_YEARS[Math.floor(Math.random() * EASTER_YEARS.length)];
+
         const tempDiv = document.createElement('div');
         tempDiv.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:10px;';
         tempDiv.innerHTML = `
@@ -314,6 +290,7 @@
             </div>
             <div style="font-size:18px;color:#1e8e3e;font-weight:500;">验证成功！</div>
             <div style="font-size:14px;color:#5f6368;">本轮用时: ${thisTime} 秒，即将开始下一轮...</div>
+            <div style="font-size:12px;color:#d93025;margin-top:5px;font-weight:bold;letter-spacing:1px;">[隐藏线索: ${randomYear}]</div>
         `;
         verifyContainer.insertBefore(tempDiv, timerText);
 
@@ -328,34 +305,189 @@
     let clickCount = 0;
     let clickTimer = null;
     const secretTitle = document.getElementById('secret-title');
-    const easterEgg = document.getElementById('retro-easter-egg');
+    const secretMenu = document.getElementById('secret-menu');
+    const secretCodeInput = document.getElementById('secretCodeInput');
 
     secretTitle.addEventListener('click', () => {
         clickCount++;
-        
-        // 如果 1 秒内没有继续点击，重置计数器
         clearTimeout(clickTimer);
-        clickTimer = setTimeout(() => {
-            clickCount = 0;
-        }, 1000);
-
-        // 连续快速点击 5 次触发
+        clickTimer = setTimeout(() => { clickCount = 0; }, 1000);
         if (clickCount >= 5) {
             clickCount = 0;
-            easterEgg.style.display = 'block'; // 显示彩蛋
-            
-            // 如果验证码正在跑，顺便把它停掉防止后台继续计时
-            stopTimer();
-            startBtn.style.display = 'block';
-            captchaWrapper.style.display = 'none';
-            timerText.classList.remove('active');
+            secretMenu.style.display = 'flex';
+            secretCodeInput.value = '';
+            secretCodeInput.focus();
         }
     });
 
-    // 关闭彩蛋函数
+    window.closeSecretMenu = function() {
+        secretMenu.style.display = 'none';
+    };
+
+    window.checkSecretCode = function() {
+        const code = secretCodeInput.value.trim();
+        if (EASTER_YEARS.includes(code)) {
+            closeSecretMenu();
+            showEasterEgg(code);
+        } else {
+            alert('密码错误！请在验证成功时留意下方的隐藏线索。');
+        }
+    };
+
+    // ================= 核心：API 加载与降级逻辑 =================
+    function showEasterEgg(year) {
+        currentLoadingYear = year;
+        easterEgg.style.display = 'block';
+        
+        // 1. 先显示静态 UI 作为保底，并提示“正在连接时间裂缝...”
+        renderFallbackUI(year, true);
+        
+        // 2. 尝试获取 API 快照
+        archiveIframe.style.display = 'none';
+        // 我们只对 1998-2020 尝试 API，2025 太近可能没有合适的快照
+        if (year !== '2025') {
+            fetch(`https://archive.org/wayback/available?url=google.com&timestamp=${year}`)
+                .then(res => res.json())
+                .then(data => {
+                    // 如果找到了快照，且距离目标年份不超过 1 年
+                    if (data.archived_snapshots && data.archived_snapshots.closest) {
+                        let snapshot = data.archived_snapshots.closest;
+                        let snapshotYear = snapshot.timestamp.substring(0, 4);
+                        if (Math.abs(parseInt(snapshotYear) - parseInt(year)) <= 1) {
+                            let url = snapshot.url.replace('/web/', '/web/if_/');
+                            // 准备加载 iframe
+                            archiveIframe.src = url;
+                            archiveIframe.style.display = 'block';
+                            // 让保底 UI 保持在下面，等 iframe 加载成功后再隐藏它
+                            return;
+                        }
+                    }
+                    // 如果没找到或者年份差太多，停留在保底 UI
+                    console.log('未找到匹配快照，使用保底 UI');
+                })
+                .catch(err => {
+                    console.log('API 获取失败，使用保底 UI', err);
+                });
+        }
+        
+        // 暂停主游戏计时器
+        stopTimer();
+    }
+
+    // iframe 加载成功
+    window.handleIframeLoad = function() {
+        // 如果 iframe 加载出来了，隐藏保底 UI
+        if (fallbackUi.style.display === 'flex') {
+            fallbackUi.style.display = 'none';
+        }
+    };
+
+    // iframe 加载失败
+    window.handleIframeError = function() {
+        console.log('iframe 加载失败，降级到保底 UI');
+        archiveIframe.style.display = 'none';
+        renderFallbackUI(currentLoadingYear, false);
+    };
+
+    // 关闭彩蛋
     window.closeEasterEgg = function() {
         easterEgg.style.display = 'none';
+        archiveIframe.src = '';
+        archiveIframe.style.display = 'none';
+        fallbackUi.style.display = 'none';
     };
+
+    // ================= 静态保底 UI 渲染（动态生成你之前的代码） =================
+    function renderFallbackUI(year, isLoading) {
+        fallbackUi.style.display = 'flex';
+        let loadingText = isLoading ? '<div style="color:#d93025; font-weight:bold; margin-bottom:20px; animation: recaptchaSuccessPop 1s infinite alternate;">正在尝试连接互联网档案馆获取真实快照...</div>' : '';
+        
+        let html = loadingText;
+        
+        if (year === '1998') {
+            html += `
+            <div style="font-size: 72px; font-weight: bold; letter-spacing: -4px; margin-bottom: 20px;">
+                <span style="color: #3c79d9;">G</span><span style="color: #d13a3a;">o</span><span style="color: #f5b042;">o</span><span style="color: #3c79d9;">g</span><span style="color: #31a343;">l</span><span style="color: #d13a3a;">e</span><span style="color: #3c79d9;">!</span>
+                <span style="font-size: 20px; color: #666; font-weight: normal; letter-spacing: 0; vertical-align: middle;"> BETA</span>
+            </div>
+            <div style="background: #e8e8e8; padding: 15px; border: 1px solid #ccc;">
+                <div style="font-size: 18px; margin-bottom: 10px;">用谷歌搜索网络！</div>
+                <input type="text" style="width: 300px; padding: 3px; border: 2px inset #ccc; font-family: Arial, sans-serif;">
+                <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">谷歌搜索</button>
+                <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">我感觉自己很幸运</button>
+            </div>
+            <div style="display: flex; justify-content: space-between; background: #8cd6c4; padding: 10px 40px; font-size: 14px; margin-top: 5px; width: 600px;">
+                <div style="text-align: left;"><div>特殊搜索</div><a href="#" onclick="return false;" class="retro-link">斯坦福搜索</a><br><a href="#" onclick="return false;" class="retro-link">Linux搜索</a></div>
+                <div style="text-align: center;"><div><a href="#" onclick="return false;" class="retro-link">帮助！</a></div><div><a href="#" onclick="return false;" class="retro-link">关于谷歌！</a></div><div><a href="#" onclick="return false;" class="retro-link">公司信息</a></div></div>
+                <div style="text-align: right;"><div>去谷歌吧！每月更新：</div><input type="text" placeholder="your e-mail" style="width: 120px;"><button>订阅</button></div>
+            </div>
+            <div style="margin-top: 20px; font-size: 14px; color: #333;">版权所有 ©1998 谷歌公司</div>`;
+        } else if (year === '1999') {
+            html += `
+            <div style="display: flex; justify-content: center; align-items: flex-end; margin-bottom: 20px;">
+                <div style="font-size: 60px; font-family: 'Times New Roman', serif; font-weight: bold; letter-spacing: -2px;"><span style="color: #3c79d9;">G</span><span style="color: #d13a3a;">o</span><span style="color: #f5b042;">o</span><span style="color: #3c79d9;">g</span><span style="color: #31a343;">l</span><span style="color: #d13a3a;">e</span><span style="font-size: 12px; vertical-align: top; margin-left: 2px;">™</span></div>
+                <div style="margin-left: 20px; margin-bottom: 5px; display: flex; gap: 15px; font-size: 12px;"><span class="retro-link" onclick="alert('链接已失效。')">Jobs@Google</span><span class="retro-link" onclick="alert('档案已封存。')">About Google</span></div>
+            </div>
+            <div style="font-size: 16px; margin-bottom: 8px;">Search the web using Google</div>
+            <div style="margin-bottom: 15px;"><input type="text" style="width: 300px; padding: 2px; border: 1px solid #7f9db9;"><button style="padding: 2px 8px; border: 1px solid #7f9db9;">Google Search</button><button style="padding: 2px 8px; border: 1px solid #7f9db9;">I'm feeling lucky</button></div>
+            <div style="margin-top: 30px; margin-bottom: 20px; font-size: 14px;"><span class="retro-link" onclick="alert('🏆 获奖！')">Google Wins PC Magazine's Technical Excellence Award</span><br><span class="retro-link" onclick="alert('🏆 获奖！')">for Innovation in Web Application Development</span></div>
+            <div style="font-size: 12px; color: #333;">©1999 Google Inc.</div>`;
+        } else if (year === '2006') {
+            html += `
+            <div style="position: absolute; top: 20px; right: 20px; font-size: 12px;"><span class="retro-link" onclick="alert('个性化主页已下线。')">个性化家居</span> | <span class="retro-link" onclick="alert('请返回2026登录。')">登录</span></div>
+            <div style="margin-top: 50px; margin-bottom: 20px;"><span style="font-size: 72px; font-family: 'Times New Roman', serif; font-weight: bold; letter-spacing: -2px;"><span style="color: #3c79d9;">G</span><span style="color: #d13a3a;">o</span><span style="color: #f5b042;">o</span><span style="color: #3c79d9;">g</span><span style="color: #31a343;">l</span><span style="color: #d13a3a;">e</span></span><span style="font-size: 12px; vertical-align: top; margin-left: 2px;">™</span></div>
+            <div style="margin-bottom: 15px; font-size: 14px;"><span class="retro-link">网页</span> &nbsp;<span class="retro-link">图片</span> &nbsp;<span class="retro-link">视频</span> &nbsp;<span class="retro-link">新闻</span> &nbsp;<span class="retro-link">地图</span> &nbsp;<span class="retro-link">更多 »</span></div>
+            <div style="display: flex; justify-content: center; align-items: flex-start; gap: 10px;">
+                <div style="text-align: center;"><input type="text" class="retro-search-input" style="width: 400px; height: 24px; font-size: 16px; margin-bottom: 5px;"><br><button style="padding: 1px 8px; border: 1px solid #7f9db9; background: #f0f0f0;">谷歌搜索</button><button style="padding: 1px 8px; border: 1px solid #7f9db9; background: #f0f0f0;">我感觉自己很幸运</button></div>
+                <div style="text-align: left; font-size: 12px; display: flex; flex-direction: column; gap: 2px; margin-top: 2px;"><span class="retro-link">高级搜索</span><span class="retro-link">偏好设置</span><span class="retro-link">语言工具</span></div>
+            </div>
+            <div style="margin-top: 50px; font-size: 13px;"><span class="retro-link">广告计划</span> - <span class="retro-link">商业解决方案</span> - <span class="retro-link">关于谷歌</span></div>
+            <div style="margin-top: 20px; font-size: 12px; color: #333;">©2006 谷歌</div>`;
+        } else if (year === '2020') {
+            html += `
+            <div style="position: relative; width: 400px; height: 180px; margin: 0 auto 30px; background: #e8f0fe; border-radius: 50% 50% 10% 10%; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.1);">
+                <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 60%; background: radial-gradient(circle at 50% 100%, #a2d9ce, #45b39d); border-radius: 100% 100% 0 0;"></div>
+                <div style="position: absolute; top: 20px; left: 50px; width: 300px; height: 100px; background: #1e8e3e; border-radius: 50%; opacity: 0.4; filter: blur(20px);"></div>
+                <div style="position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); width: 60px; height: 80px; background: #d35400; border-radius: 30px 30px 0 0; box-shadow: inset 0 10px 0 #000, inset 0 20px 0 #fff;"></div>
+                <div style="position: absolute; bottom: 15px; left: 50%; transform: translateX(-50%); font-family: 'Times New Roman', serif; font-size: 50px; font-weight: bold; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5);">Google</div>
+            </div>
+            <div style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-bottom: 20px;">
+                <div style="position: relative;"><input type="text" style="width: 500px; height: 44px; border: 1px solid #dfe1e5; border-radius: 24px; padding: 0 20px; font-size: 16px; box-shadow: 0 1px 6px rgba(32,33,36,0.28);"><span style="position: absolute; right: 15px; top: 12px; font-size: 18px; color: #9aa0a6;">🔍</span></div>
+                <span class="retro-link" style="font-size: 13px;">高级搜索</span>
+            </div>
+            <div style="margin-bottom: 40px;"><button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 0 16px; height: 36px; margin: 0 4px; box-shadow: 0 1px 1px rgba(0,0,0,0.1);">谷歌搜索</button><button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 0 16px; height: 36px; margin: 0 4px; box-shadow: 0 1px 1px rgba(0,0,0,0.1);">我感觉自己很幸运</button></div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; margin-bottom: 30px;"><svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: #ff0000;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg><span style="color: #202124; font-weight: 500;">你好 2021：</span><span class="retro-link">明天加入 YouTube 的新年前夜派对吧</span></div>
+            <div style="font-size: 14px; color: #70757a;"><span class="retro-link">广告项目</span> &nbsp;&nbsp;<span class="retro-link">业务解决方案</span> &nbsp;&nbsp;<span class="retro-link">关于谷歌</span></div>
+            <div style="margin-top: 20px; font-size: 12px; color: #70757a;">© 2020 - <span class="retro-link">隐私</span> - <span class="retro-link">条款</span></div>`;
+        } else if (year === '2025') {
+            html += `
+            <div style="font-size: 80px; font-family: 'Product Sans', Arial, sans-serif; font-weight: bold; letter-spacing: -2px; margin-bottom: 20px;">
+                <span style="color:#4285F4">G</span><span style="color:#EA4335">o</span><span style="color:#FBBC05">o</span><span style="color:#4285F4">g</span><span style="color:#34A853">l</span><span style="color:#EA4335">e</span>
+            </div>
+            <div style="position: relative; margin-bottom: 20px;">
+                <input type="text" style="width: 500px; height: 44px; border: 1px solid #dfe1e5; border-radius: 24px; padding: 0 20px; font-size: 16px; box-shadow: 0 1px 6px rgba(32,33,36,0.28); outline: none;">
+                <span style="position: absolute; right: 20px; top: 12px; font-size: 18px; color: #9aa0a6;">🔍</span>
+            </div>
+            <div style="margin-bottom: 40px;">
+                <button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 0 16px; height: 36px; margin: 0 4px; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.1);">谷歌搜索</button>
+                <button style="background: #f8f9fa; border: 1px solid #f8f9fa; border-radius: 4px; color: #3c4043; padding: 0 16px; height: 36px; margin: 0 4px; cursor: pointer; box-shadow: 0 1px 1px rgba(0,0,0,0.1);">我感觉自己很幸运</button>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; margin-bottom: 30px;">
+                <svg viewBox="0 0 24 24" style="width: 24px; height: 24px; fill: #ff0000;"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                <span style="color: #202124; font-weight: 500;">最后一天：</span>
+                <span class="retro-link" style="color: #1a0dab;">在 YouTube TV 上获得 NFL Sunday Ticket</span>
+            </div>
+            <div style="font-size: 14px; color: #70757a;">
+                <span class="retro-link">广告</span> &nbsp;&nbsp;<span class="retro-link">商业</span> &nbsp;&nbsp;<span class="retro-link">关于</span>
+            </div>
+            <div style="margin-top: 20px; font-size: 12px; color: #70757a;">© 2025 - <span class="retro-link">隐私</span> - <span class="retro-link">条款</span></div>`;
+        }
+        
+        // 加上关闭按钮
+        html += `<button onclick="closeEasterEgg()" style="margin-top: 60px; padding: 10px 20px; background: #fff; border: 1px solid #dadce0; border-radius: 4px; cursor: pointer;">返回 2026 年</button>`;
+        
+        fallbackUi.innerHTML = html;
+    }
 
     // 兜底：页面加载完确保按钮显示
     window.addEventListener('load', () => {
