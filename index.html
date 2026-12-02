@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>无限验证挑战 (真实双引擎选图)</title>
+<title>无限验证挑战 (完美循环版)</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', arial, sans-serif; }
     body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
@@ -76,7 +76,7 @@
         <label>选择验证引擎：</label>
         <select id="providerSelect">
             <option value="google" selected>Google reCAPTCHA (真实选图)</option>
-            <option value="hcaptcha">hCaptcha (真实选图)</option>
+            <option value="hcaptcha">hCaptcha (需配置域名)</option>
         </select>
         <button id="applyBtn">切换引擎</button>
     </div>
@@ -91,9 +91,7 @@
 <script>
     // ================= 核心配置 =================
     const KEYS = {
-        // 你刚刚申请到的 Google Site Key
         google: "6LeA9DwuAAAAAJsSUzWoQGvnvgSszTX8Luz-Wi-q",
-        // 你的 hCaptcha Site Key
         hcaptcha: "6ff0f830-ec84-47cc-b64a-7c346e962430"
     };
     // ============================================
@@ -106,9 +104,9 @@
     let timerInterval = null;
     let startTime = 0;
     let isRunning = false;
-    
-    // 记录脚本是否加载
     let scriptLoaded = { google: false, hcaptcha: false };
+    // 用于记录当前渲染的 widget，防止多次渲染引发报错
+    let currentWidgetId = null; 
 
     const successCountEl = document.getElementById('successCount');
     const historyTimeEl = document.getElementById('historyTime');
@@ -149,10 +147,8 @@
         
         let src = '';
         if (provider === 'google') {
-            // 使用国内可以直连的镜像域名
             src = 'https://www.recaptcha.net/recaptcha/api.js?render=explicit&hl=zh-CN';
         } else {
-            // hCaptcha 真实加载（由于你已经用 github.io 域名，不需要 test=1）
             src = 'https://js.hcaptcha.com/1/api.js?render=explicit&hl=zh-CN';
         }
 
@@ -166,33 +162,53 @@
             callback();
         };
         s.onerror = function() {
-            alert((provider === 'google' ? 'Google' : 'hCaptcha') + ' 脚本加载失败，请检查你的网络连接。如果你在国内，请确保能正常访问外网。');
+            alert((provider === 'google' ? 'Google' : 'hCaptcha') + ' 脚本加载失败，请检查网络。');
         };
         document.head.appendChild(s);
     }
 
+    // 清理旧的验证组件
+    function clearCaptcha() {
+        if (currentProvider === 'google' && currentWidgetId !== null) {
+            try {
+                if (window.grecaptcha && grecaptcha.reset) {
+                    grecaptcha.reset(currentWidgetId);
+                }
+            } catch(e) {}
+            currentWidgetId = null;
+        }
+        captchaMount.innerHTML = '';
+    }
+
     // 渲染验证组件
     function renderCaptcha() {
-        captchaMount.innerHTML = '';
+        // 强制清空容器并重置 ID
+        clearCaptcha();
         captchaMount.style.display = 'block';
 
         if (currentProvider === 'google') {
             loadScript('google', function() {
                 if (!window.grecaptcha || !grecaptcha.render) return;
-                grecaptcha.render(captchaMount, {
-                    sitekey: KEYS.google,
-                    callback: onCaptchaPass,
-                    'expired-callback': () => console.log('reCAPTCHA 过期')
-                });
+                
+                // 加上延时，确保 DOM 完全准备好
+                setTimeout(() => {
+                    currentWidgetId = grecaptcha.render(captchaMount, {
+                        sitekey: KEYS.google,
+                        callback: onCaptchaPass,
+                        'expired-callback': () => console.log('reCAPTCHA 过期')
+                    });
+                }, 100);
             });
         } else {
             loadScript('hcaptcha', function() {
                 if (!window.hcaptcha || !hcaptcha.render) return;
-                hcaptcha.render(captchaMount, {
-                    sitekey: KEYS.hcaptcha,
-                    callback: onCaptchaPass,
-                    'expired-callback': () => console.log('hCaptcha 过期')
-                });
+                setTimeout(() => {
+                    currentWidgetId = hcaptcha.render(captchaMount, {
+                        sitekey: KEYS.hcaptcha,
+                        callback: onCaptchaPass,
+                        'expired-callback': () => console.log('hCaptcha 过期')
+                    });
+                }, 100);
             });
         }
     }
@@ -204,7 +220,7 @@
         captchaMount.style.display = 'none';
         timerText.classList.remove('active');
         stopTimer();
-        captchaMount.innerHTML = '';
+        clearCaptcha();
     });
 
     // 点击开始挑战
@@ -230,6 +246,7 @@
 
         captchaMount.style.display = 'none';
         timerText.classList.remove('active');
+        clearCaptcha(); // 成功后先清理，防止残留
         
         const tempDiv = document.createElement('div');
         tempDiv.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:10px;';
