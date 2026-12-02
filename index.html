@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>无限验证挑战 (真实双引擎选图)</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', arial, sans-serif; }
+    body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+    #recaptcha-mask {
+        position: fixed; inset: 0; background: #fff; z-index: 99999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+    }
+    
+    .status-board {
+        font-size: 14px; color: #5f6368; background: #e8f0fe;
+        padding: 12px 24px; border-radius: 8px; display: flex; gap: 30px;
+    }
+    .status-board span { font-weight: bold; color: #1a73e8; }
+
+    .verify-container {
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        min-height: 200px; gap: 16px;
+    }
+
+    .config-panel {
+        background: #fff; border: 1px solid #dadce0; border-radius: 12px;
+        padding: 16px 24px; display: flex; align-items: center; gap: 16px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+    .config-panel label { font-size: 14px; color: #5f6368; }
+    .config-panel select {
+        padding: 8px 12px; border: 1px solid #dadce0; border-radius: 6px;
+        font-size: 14px; outline: none; cursor: pointer;
+    }
+    .config-panel button {
+        background: #1a73e8; color: white; border: none; padding: 8px 16px;
+        border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: 500;
+    }
+    .config-panel button:hover { background: #1b66c9; }
+
+    .timer-text { font-size: 16px; color: #d93025; font-weight: 500; display: none; margin-top: 10px;}
+    .timer-text.active { display: block; }
+
+    @keyframes recaptchaSuccessPop {
+        0% { transform: scale(0); opacity: 0; }
+        60% { transform: scale(1.15); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+    .success-icon-wrap {
+        width: 80px; height: 80px; border-radius: 50%; background: #34a853;
+        display: flex; align-items: center; justify-content: center;
+        animation: recaptchaSuccessPop 0.5s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .success-icon-wrap svg { width: 48px; height: 48px; fill: white; }
+
+    .start-btn {
+        background: #34a853; color: white; border: none; padding: 12px 32px;
+        border-radius: 24px; font-size: 16px; cursor: pointer; transition: 0.2s;
+    }
+    .start-btn:hover { background: #2c8e46; box-shadow: 0 2px 6px rgba(52,168,83,0.4); }
+</style>
+</head>
+<body>
+
+<div class="status-board">
+    累计成功: <span id="successCount">0</span> 次
+    <span id="historyTime" style="color:#5f6368; font-weight:normal;"></span>
+</div>
+
+<div id="recaptcha-mask">
+    <div style="font-size: 28px; font-weight: 500; color: #202124;">无限验证挑战</div>
+    
+    <div class="config-panel">
+        <label>选择验证引擎：</label>
+        <select id="providerSelect">
+            <option value="google" selected>Google reCAPTCHA (真实选图)</option>
+            <option value="hcaptcha">hCaptcha (真实选图)</option>
+        </select>
+        <button id="applyBtn">切换引擎</button>
+    </div>
+
+    <div class="verify-container" id="verifyContainer">
+        <button class="start-btn" id="startBtn">点击开始挑战</button>
+        <div id="captchaMount" style="display: none;"></div>
+        <div class="timer-text" id="timerText">本轮用时: 0.0 秒</div>
+    </div>
+</div>
+
+<script>
+    // ================= 核心配置 =================
+    const KEYS = {
+        // 你刚刚申请到的 Google Site Key
+        google: "6LeA9DwuAAAAAJsSUzWoQGvnvgSszTX8Luz-Wi-q",
+        // 你的 hCaptcha Site Key
+        hcaptcha: "6ff0f830-ec84-47cc-b64a-7c346e962430"
+    };
+    // ============================================
+
+    let currentProvider = 'google'; 
+    const STORAGE_COUNT = 'gm_infinite_success_count';
+    const STORAGE_TIME = 'gm_infinite_best_time';
+
+    let successCount = parseInt(localStorage.getItem(STORAGE_COUNT) || '0');
+    let timerInterval = null;
+    let startTime = 0;
+    let isRunning = false;
+    
+    // 记录脚本是否加载
+    let scriptLoaded = { google: false, hcaptcha: false };
+
+    const successCountEl = document.getElementById('successCount');
+    const historyTimeEl = document.getElementById('historyTime');
+    const startBtn = document.getElementById('startBtn');
+    const captchaMount = document.getElementById('captchaMount');
+    const timerText = document.getElementById('timerText');
+    const verifyContainer = document.getElementById('verifyContainer');
+    const providerSelect = document.getElementById('providerSelect');
+    const applyBtn = document.getElementById('applyBtn');
+
+    successCountEl.textContent = successCount;
+    const bestTime = localStorage.getItem(STORAGE_TIME);
+    if (bestTime) historyTimeEl.textContent = `| 最快记录: ${bestTime} 秒`;
+
+    // 计时逻辑
+    function startTimer() {
+        if (isRunning) return;
+        isRunning = true;
+        startTime = Date.now();
+        timerText.classList.add('active');
+        timerText.textContent = '本轮用时: 0.0 秒';
+        timerInterval = setInterval(() => {
+            const diff = (Date.now() - startTime) / 1000;
+            timerText.textContent = `本轮用时: ${diff.toFixed(1)} 秒`;
+        }, 100);
+    }
+
+    function stopTimer() {
+        if (!isRunning) return '0.0';
+        isRunning = false;
+        clearInterval(timerInterval);
+        return ((Date.now() - startTime) / 1000).toFixed(1);
+    }
+
+    // 通用动态加载脚本
+    function loadScript(provider, callback) {
+        if (scriptLoaded[provider]) { callback(); return; }
+        
+        let src = '';
+        if (provider === 'google') {
+            // 使用国内可以直连的镜像域名
+            src = 'https://www.recaptcha.net/recaptcha/api.js?render=explicit&hl=zh-CN';
+        } else {
+            // hCaptcha 真实加载（由于你已经用 github.io 域名，不需要 test=1）
+            src = 'https://js.hcaptcha.com/1/api.js?render=explicit&hl=zh-CN';
+        }
+
+        const s = document.createElement('script');
+        s.src = src;
+        s.async = true;
+        s.defer = true;
+        
+        s.onload = function() {
+            scriptLoaded[provider] = true;
+            callback();
+        };
+        s.onerror = function() {
+            alert((provider === 'google' ? 'Google' : 'hCaptcha') + ' 脚本加载失败，请检查你的网络连接。如果你在国内，请确保能正常访问外网。');
+        };
+        document.head.appendChild(s);
+    }
+
+    // 渲染验证组件
+    function renderCaptcha() {
+        captchaMount.innerHTML = '';
+        captchaMount.style.display = 'block';
+
+        if (currentProvider === 'google') {
+            loadScript('google', function() {
+                if (!window.grecaptcha || !grecaptcha.render) return;
+                grecaptcha.render(captchaMount, {
+                    sitekey: KEYS.google,
+                    callback: onCaptchaPass,
+                    'expired-callback': () => console.log('reCAPTCHA 过期')
+                });
+            });
+        } else {
+            loadScript('hcaptcha', function() {
+                if (!window.hcaptcha || !hcaptcha.render) return;
+                hcaptcha.render(captchaMount, {
+                    sitekey: KEYS.hcaptcha,
+                    callback: onCaptchaPass,
+                    'expired-callback': () => console.log('hCaptcha 过期')
+                });
+            });
+        }
+    }
+
+    // 切换引擎逻辑
+    applyBtn.addEventListener('click', () => {
+        currentProvider = providerSelect.value;
+        startBtn.style.display = 'block';
+        captchaMount.style.display = 'none';
+        timerText.classList.remove('active');
+        stopTimer();
+        captchaMount.innerHTML = '';
+    });
+
+    // 点击开始挑战
+    startBtn.addEventListener('click', () => {
+        startBtn.style.display = 'none';
+        renderCaptcha();
+        startTimer();
+    });
+
+    // 验证通过统一回调
+    window.onCaptchaPass = function(token) {
+        const thisTime = stopTimer();
+        
+        successCount++;
+        successCountEl.textContent = successCount;
+        localStorage.setItem(STORAGE_COUNT, successCount);
+
+        let currentBest = localStorage.getItem(STORAGE_TIME);
+        if (!currentBest || parseFloat(thisTime) < parseFloat(currentBest)) {
+            localStorage.setItem(STORAGE_TIME, thisTime);
+            historyTimeEl.textContent = `| 最快记录: ${thisTime} 秒`;
+        }
+
+        captchaMount.style.display = 'none';
+        timerText.classList.remove('active');
+        
+        const tempDiv = document.createElement('div');
+        tempDiv.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:10px;';
+        tempDiv.innerHTML = `
+            <div class="success-icon-wrap">
+                <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+            </div>
+            <div style="font-size:18px;color:#1e8e3e;font-weight:500;">验证成功！</div>
+            <div style="font-size:14px;color:#5f6368;">本轮用时: ${thisTime} 秒，即将开始下一轮...</div>
+        `;
+        verifyContainer.insertBefore(tempDiv, timerText);
+
+        // 1.5秒后自动进入下一轮
+        setTimeout(() => {
+            tempDiv.remove();
+            renderCaptcha();
+            startTimer();
+        }, 1500);
+    };
+</script>
+</body>
+</html>
