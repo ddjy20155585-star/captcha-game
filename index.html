@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>无限验证挑战 (完美循环版)</title>
+<title>无限验证挑战 (绝对稳定版)</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', arial, sans-serif; }
     body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
@@ -76,14 +76,15 @@
         <label>选择验证引擎：</label>
         <select id="providerSelect">
             <option value="google" selected>Google reCAPTCHA (真实选图)</option>
-            <option value="hcaptcha">hCaptcha (需配置域名)</option>
+            <option value="hcaptcha">hCaptcha (真实选图)</option>
         </select>
         <button id="applyBtn">切换引擎</button>
     </div>
 
     <div class="verify-container" id="verifyContainer">
         <button class="start-btn" id="startBtn">点击开始挑战</button>
-        <div id="captchaMount" style="display: none;"></div>
+        <!-- 注意：这里我们不再预设固定的容器，而是通过 JS 动态生成 -->
+        <div id="captchaWrapper" style="display: none;"></div>
         <div class="timer-text" id="timerText">本轮用时: 0.0 秒</div>
     </div>
 </div>
@@ -105,13 +106,11 @@
     let startTime = 0;
     let isRunning = false;
     let scriptLoaded = { google: false, hcaptcha: false };
-    // 用于记录当前渲染的 widget，防止多次渲染引发报错
-    let currentWidgetId = null; 
 
     const successCountEl = document.getElementById('successCount');
     const historyTimeEl = document.getElementById('historyTime');
     const startBtn = document.getElementById('startBtn');
-    const captchaMount = document.getElementById('captchaMount');
+    const captchaWrapper = document.getElementById('captchaWrapper'); // 外层包裹器
     const timerText = document.getElementById('timerText');
     const verifyContainer = document.getElementById('verifyContainer');
     const providerSelect = document.getElementById('providerSelect');
@@ -141,7 +140,7 @@
         return ((Date.now() - startTime) / 1000).toFixed(1);
     }
 
-    // 通用动态加载脚本
+    // 动态加载脚本
     function loadScript(provider, callback) {
         if (scriptLoaded[provider]) { callback(); return; }
         
@@ -167,70 +166,68 @@
         document.head.appendChild(s);
     }
 
-    // 清理旧的验证组件
-    function clearCaptcha() {
-        if (currentProvider === 'google' && currentWidgetId !== null) {
-            try {
-                if (window.grecaptcha && grecaptcha.reset) {
-                    grecaptcha.reset(currentWidgetId);
-                }
-            } catch(e) {}
-            currentWidgetId = null;
-        }
-        captchaMount.innerHTML = '';
-    }
-
-    // 渲染验证组件
+    // 渲染验证组件（核心改动：每次都是全新建一个 div 塞进去）
     function renderCaptcha() {
-        // 强制清空容器并重置 ID
-        clearCaptcha();
-        captchaMount.style.display = 'block';
+        captchaWrapper.innerHTML = ''; // 暴力清空外层
+        captchaWrapper.style.display = 'block';
+
+        // 每次生成一个绝对纯净的全新 div 给验证码引擎
+        const freshDiv = document.createElement('div');
+        freshDiv.id = 'fresh-captcha-box';
+        captchaWrapper.appendChild(freshDiv);
 
         if (currentProvider === 'google') {
             loadScript('google', function() {
                 if (!window.grecaptcha || !grecaptcha.render) return;
-                
-                // 加上延时，确保 DOM 完全准备好
+                // 给新元素 100ms 时间去渲染进 DOM 树
                 setTimeout(() => {
-                    currentWidgetId = grecaptcha.render(captchaMount, {
-                        sitekey: KEYS.google,
-                        callback: onCaptchaPass,
-                        'expired-callback': () => console.log('reCAPTCHA 过期')
-                    });
+                    try {
+                        grecaptcha.render(freshDiv, {
+                            sitekey: KEYS.google,
+                            callback: onCaptchaPass,
+                            'expired-callback': () => console.log('reCAPTCHA 过期')
+                        });
+                    } catch (e) {
+                        console.error("Google 渲染报错:", e);
+                    }
                 }, 100);
             });
         } else {
             loadScript('hcaptcha', function() {
                 if (!window.hcaptcha || !hcaptcha.render) return;
                 setTimeout(() => {
-                    currentWidgetId = hcaptcha.render(captchaMount, {
-                        sitekey: KEYS.hcaptcha,
-                        callback: onCaptchaPass,
-                        'expired-callback': () => console.log('hCaptcha 过期')
-                    });
+                    try {
+                        hcaptcha.render(freshDiv, {
+                            sitekey: KEYS.hcaptcha,
+                            callback: onCaptchaPass,
+                            'expired-callback': () => console.log('hCaptcha 过期')
+                        });
+                    } catch (e) {
+                        console.error("hCaptcha 渲染报错:", e);
+                    }
                 }, 100);
             });
         }
     }
 
-    // 切换引擎逻辑
+    // 切换引擎
     applyBtn.addEventListener('click', () => {
         currentProvider = providerSelect.value;
         startBtn.style.display = 'block';
-        captchaMount.style.display = 'none';
+        captchaWrapper.style.display = 'none';
         timerText.classList.remove('active');
         stopTimer();
-        clearCaptcha();
+        captchaWrapper.innerHTML = '';
     });
 
-    // 点击开始挑战
+    // 点击开始
     startBtn.addEventListener('click', () => {
         startBtn.style.display = 'none';
         renderCaptcha();
         startTimer();
     });
 
-    // 验证通过统一回调
+    // 验证成功回调
     window.onCaptchaPass = function(token) {
         const thisTime = stopTimer();
         
@@ -244,9 +241,8 @@
             historyTimeEl.textContent = `| 最快记录: ${thisTime} 秒`;
         }
 
-        captchaMount.style.display = 'none';
+        captchaWrapper.style.display = 'none';
         timerText.classList.remove('active');
-        clearCaptcha(); // 成功后先清理，防止残留
         
         const tempDiv = document.createElement('div');
         tempDiv.style.cssText = 'display:flex; flex-direction:column; align-items:center; gap:10px;';
@@ -266,6 +262,12 @@
             startTimer();
         }, 1500);
     };
+
+    // 兜底：页面加载完后确保按钮显示
+    window.addEventListener('load', () => {
+        startBtn.style.display = 'block';
+        captchaWrapper.style.display = 'none';
+    });
 </script>
 </body>
 </html>
