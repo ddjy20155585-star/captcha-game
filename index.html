@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>无限验证挑战 (绝对稳定版)</title>
+<title>无限验证挑战 (最终稳定版)</title>
 <style>
     * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', arial, sans-serif; }
     body { background-color: #f8f9fa; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
@@ -60,6 +60,18 @@
         border-radius: 24px; font-size: 16px; cursor: pointer; transition: 0.2s;
     }
     .start-btn:hover { background: #2c8e46; box-shadow: 0 2px 6px rgba(52,168,83,0.4); }
+
+    /* 隐藏的 1998 彩蛋层 */
+    #retro-easter-egg {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 999999;
+        background: #fff;
+        overflow-y: auto;
+        /* 还原 90 年代最原始的字体风格 */
+        font-family: 'Times New Roman', Times, serif; 
+    }
 </style>
 </head>
 <body>
@@ -70,7 +82,10 @@
 </div>
 
 <div id="recaptcha-mask">
-    <div style="font-size: 28px; font-weight: 500; color: #202124;">无限验证挑战</div>
+    <!-- 给标题加上点击事件，用来触发彩蛋 -->
+    <div id="secret-title" style="font-size: 28px; font-weight: 500; color: #202124; cursor: default; user-select: none;">
+        无限验证挑战
+    </div>
     
     <div class="config-panel">
         <label>选择验证引擎：</label>
@@ -83,9 +98,58 @@
 
     <div class="verify-container" id="verifyContainer">
         <button class="start-btn" id="startBtn">点击开始挑战</button>
-        <!-- 注意：这里我们不再预设固定的容器，而是通过 JS 动态生成 -->
         <div id="captchaWrapper" style="display: none;"></div>
         <div class="timer-text" id="timerText">本轮用时: 0.0 秒</div>
+    </div>
+</div>
+
+<!-- 1998 初代 Google 彩蛋内容 -->
+<div id="retro-easter-egg">
+    <div style="max-width: 800px; margin: 0 auto; text-align: center; padding-top: 50px;">
+        <!-- 复古 Logo -->
+        <div style="font-size: 72px; font-weight: bold; letter-spacing: -4px; margin-bottom: 20px;">
+            <span style="color: #3c79d9;">G</span><span style="color: #d13a3a;">o</span><span style="color: #f5b042;">o</span><span style="color: #3c79d9;">g</span><span style="color: #31a343;">l</span><span style="color: #d13a3a;">e</span><span style="color: #3c79d9;">!</span>
+            <span style="font-size: 20px; color: #666; font-weight: normal; letter-spacing: 0; vertical-align: middle;"> BETA</span>
+        </div>
+        
+        <!-- 搜索框 -->
+        <div style="background: #e8e8e8; padding: 15px; border: 1px solid #ccc;">
+            <div style="font-size: 18px; margin-bottom: 10px;">用谷歌搜索网络！</div>
+            <input type="text" style="width: 300px; padding: 3px; border: 2px inset #ccc; font-family: Arial, sans-serif;">
+            <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">谷歌搜索</button>
+            <button style="padding: 3px 8px; border: 2px outset #ccc; cursor: pointer;">我感觉自己很幸运</button>
+        </div>
+        
+        <!-- 链接栏 -->
+        <div style="display: flex; justify-content: space-between; background: #8cd6c4; padding: 10px 40px; font-size: 14px; margin-top: 5px;">
+            <div style="text-align: left;">
+                <div style="margin-bottom: 5px;">特殊搜索</div>
+                <a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">斯坦福搜索</a><br>
+                <a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">Linux搜索</a>
+            </div>
+            <div style="text-align: center;">
+                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">帮助！</a></div>
+                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">关于谷歌！</a></div>
+                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">公司信息</a></div>
+                <div><a href="#" onclick="return false;" style="color: blue; text-decoration: underline;">谷歌！标志</a></div>
+            </div>
+            <div style="text-align: right;">
+                <div style="margin-bottom: 5px;">去谷歌吧！每月更新：</div>
+                <input type="text" placeholder="your e-mail" style="padding: 2px; border: 2px inset #ccc; width: 120px; font-family: Arial, sans-serif;">
+                <button style="padding: 2px 6px; border: 2px outset #ccc; cursor: pointer;">订阅</button>
+                <button style="padding: 2px 6px; border: 2px outset #ccc; cursor: pointer;">归档</button>
+            </div>
+        </div>
+        
+        <!-- 版权底部 -->
+        <div style="margin-top: 20px; font-size: 14px; color: #333;">
+            版权所有 ©1998 谷歌公司
+        </div>
+        
+        <!-- 彩蛋关闭按钮 -->
+        <div style="margin-top: 40px; margin-bottom: 40px;">
+            <button onclick="closeEasterEgg()" style="padding: 10px 20px; font-size: 16px; background: #fff; border: 1px solid #000; cursor: pointer;">返回 2026 年</button>
+        </div>
     </div>
 </div>
 
@@ -110,7 +174,7 @@
     const successCountEl = document.getElementById('successCount');
     const historyTimeEl = document.getElementById('historyTime');
     const startBtn = document.getElementById('startBtn');
-    const captchaWrapper = document.getElementById('captchaWrapper'); // 外层包裹器
+    const captchaWrapper = document.getElementById('captchaWrapper');
     const timerText = document.getElementById('timerText');
     const verifyContainer = document.getElementById('verifyContainer');
     const providerSelect = document.getElementById('providerSelect');
@@ -166,12 +230,11 @@
         document.head.appendChild(s);
     }
 
-    // 渲染验证组件（核心改动：每次都是全新建一个 div 塞进去）
+    // 渲染验证组件
     function renderCaptcha() {
-        captchaWrapper.innerHTML = ''; // 暴力清空外层
+        captchaWrapper.innerHTML = ''; 
         captchaWrapper.style.display = 'block';
 
-        // 每次生成一个绝对纯净的全新 div 给验证码引擎
         const freshDiv = document.createElement('div');
         freshDiv.id = 'fresh-captcha-box';
         captchaWrapper.appendChild(freshDiv);
@@ -179,7 +242,6 @@
         if (currentProvider === 'google') {
             loadScript('google', function() {
                 if (!window.grecaptcha || !grecaptcha.render) return;
-                // 给新元素 100ms 时间去渲染进 DOM 树
                 setTimeout(() => {
                     try {
                         grecaptcha.render(freshDiv, {
@@ -255,7 +317,6 @@
         `;
         verifyContainer.insertBefore(tempDiv, timerText);
 
-        // 1.5秒后自动进入下一轮
         setTimeout(() => {
             tempDiv.remove();
             renderCaptcha();
@@ -263,7 +324,40 @@
         }, 1500);
     };
 
-    // 兜底：页面加载完后确保按钮显示
+    // ================= 彩蛋触发逻辑 =================
+    let clickCount = 0;
+    let clickTimer = null;
+    const secretTitle = document.getElementById('secret-title');
+    const easterEgg = document.getElementById('retro-easter-egg');
+
+    secretTitle.addEventListener('click', () => {
+        clickCount++;
+        
+        // 如果 1 秒内没有继续点击，重置计数器
+        clearTimeout(clickTimer);
+        clickTimer = setTimeout(() => {
+            clickCount = 0;
+        }, 1000);
+
+        // 连续快速点击 5 次触发
+        if (clickCount >= 5) {
+            clickCount = 0;
+            easterEgg.style.display = 'block'; // 显示彩蛋
+            
+            // 如果验证码正在跑，顺便把它停掉防止后台继续计时
+            stopTimer();
+            startBtn.style.display = 'block';
+            captchaWrapper.style.display = 'none';
+            timerText.classList.remove('active');
+        }
+    });
+
+    // 关闭彩蛋函数
+    window.closeEasterEgg = function() {
+        easterEgg.style.display = 'none';
+    };
+
+    // 兜底：页面加载完确保按钮显示
     window.addEventListener('load', () => {
         startBtn.style.display = 'block';
         captchaWrapper.style.display = 'none';
